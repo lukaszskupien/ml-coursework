@@ -24,9 +24,9 @@ Projekt 1 z przedmiotu ML: pierwsze etapy pipeline'u ML na zbiorze „Testy dźw
 - Komunikacja, komentarze w kodzie i markdown w notebooku **po polsku**.
 - Notebook `eda.ipynb` to plik roboczy: może zawierać więcej niż raport. Sygnalizuj, co nadaje się do raportu, a co zostaje tylko w notebooku.
 - Przed nowym wykresem lub większym krokiem FE **najpierw zaproponuj** 2–4 warianty z rekomendacją, potem implementuj.
-- Nowy kod testuj na prawdziwych danych i oglądaj wygenerowane PNG. Kernel notebooka to `.venv` (Python 3.13), którego nie ma w `ml-coursework`; systemowy `python3` i miniforge nie mają pandas. Do szybkich sprawdzeń można użyć modułu `csv` ze stdlib albo zapytać użytkownika o ścieżkę do venv.
+- Nowy kod testuj na prawdziwych danych i oglądaj wygenerowane PNG. Kernel notebooka: Jupyter `datascience` → `ml-coursework/DataScience/.venv/bin/python` (Python 3.13). Notebook można wykonać z zewnątrz przez `nbclient` z `kernel_name='datascience'`.
 - Po edycji notebooka spoza VS Code przypomnij o przeładowaniu pliku.
-- Poprawiaj literówki w markdownie notebooka, gdy go edytujesz (jest ich sporo: „prawodopopdobnie”, „klumnach”, „dźiwgów”, „iwdać”).
+- Komentarze użytkownika w markdownie: zachować luźny styl, nie rozwijać, tylko poprawiać gramatykę i literówki.
 - **Aktualizuj ten plik** (sekcje „Stan notebooka”, „Ustalenia”, „Do zrobienia”), gdy zmieniają się wnioski lub struktura notebooka.
 
 ## Dane
@@ -44,31 +44,33 @@ Projekt 1 z przedmiotu ML: pierwsze etapy pipeline'u ML na zbiorze „Testy dźw
 - `Koszt dzienny [PLN]` jest **deterministyczną formułą** (zweryfikowane, błąd ~1e-14):
   - diesel: `Dzienne zużycie ON [l/8h] × Cena hurtowa ON 1000l / 1000`,
   - EL: `Dzienne zużycie energii × Cena energii`.
+  Spearman koszt–zużycie EL = 1,00, moc maks.–zużycie dzienne EL = 0,82.
   Jeśli TARGET = koszt, to zużycie i cena są wyciekiem (leakage); jeśli TARGET = zużycie, koszt jest wyciekiem.
+- Zużycie przyjmuje tylko kilka dyskretnych wartości (EL dzienne: 79,2 / 80,0 / 80,1; ON dzienne 46,4–49,6; moce maks. po 5 poziomów co 0,1), więc boxploty/linie są mylące; lepiej countplot, stripplot + pointplot, scatter + średnia krocząca. Brak wyraźnej zależności zużycia od wysięgnika i temperatury.
 - `Cena energii elektrycznej` jest stała (0,4843 PLN/kWh): zero wariancji, cecha bezużyteczna.
 - `Prędkość wiatru [m/s]` = `[km/h] / 3,6` (zaokrąglone): kolumna redundantna, jedną usunąć.
 - Jednostki w nagłówkach są błędne i trzeba to skomentować: `[kW/8h]` to w rzeczywistości kWh na 8 h, `Cena energii [kWh]` to PLN/kWh.
 - Braki danych:
-  - kolumny ON puste dla EL i kolumny EL puste dla diesla: to **braki strukturalne** (wartość „nie dotyczy”), wynikające z typu napędu. W notebooku nazwano je MNAR, co jest nieprecyzyjne; poprawić na braki strukturalne / „not applicable” i zastąpić cechą `naped` (diesel/EL) zamiast imputacji;
+  - kolumny ON puste dla EL i kolumny EL puste dla diesla: to **braki strukturalne** (wartość „nie dotyczy”), wynikające z typu napędu. w notebooku opisane już jako braki strukturalne; zamiast imputacji kolumna `Napęd` (Diesel/Elektryczny);
   - `Cena hurtowa ON`: 30 braków wśród diesla (10 dni po 3 wiersze), rozłożone w czasie; z tego wynika 30 braków `Koszt dzienny`. Cena ma trend w czasie, więc imputacja średnią/medianą jest niewłaściwa; propozycja: interpolacja liniowa w czasie / kNN po dacie, potem przeliczenie kosztu formułą.
 
 ## Stan notebooka (`eda.ipynb`)
 
-1. Importy, wczytanie CSV, `df.info()`.
-2. Analiza braków: `missing_count/share`, listy `on_cols`, `el_cols`, `price_on`, `cost_col`; maski `is_diesel`, `is_electric` (XOR potwierdzony), braki ceny ON per data, wykres ceny ON w czasie.
-
-Usterki do poprawienia:
-- komórka `82c26eeb` duplikuje `5fac98a8`;
-- komórka `8108a21b` sprawdza `on_cols`, ale wypisuje „3 kolumnach elektrycznych” (powinno być „2 kolumnach ON”);
-- komórka `56d31bee` („potencjalne kolumny w FE”) jest pusta merytorycznie;
-- wykres ceny ON nie ma tytułu, podpisów osi z jednostkami ani legendy.
+Po porządkach z 2026-12-07 (kopia sprzed zmian: `.backup/eda_przed_porzadkami.ipynb`). Sekcje:
+1. Setup (importy, styl: `AGH_RED`, `AGH_GREEN`, `AGH_GREY`, `NAPED_PALETTE`, wczytanie CSV).
+2. Do czego mogą posłużyć dane? (notatki robocze + rozbudowany opis zastosowań ML).
+3. Pierwszy przegląd danych.
+4. Braki danych: 4.1 liczba braków, 4.2 diesel vs EL (`is_diesel`, `is_electric`, kolumna `Napęd`), 4.3 braki ceny ON (wykres ceny z dniami bez ceny).
+5. Rozkłady i outliery (`daily` = jeden wiersz na dzień, countploty mocy maks., siatka boxplotów, tabela IQR).
+6. Zależności: pairploty, macierze Spearmana (`plot_corr`), zużycie vs wysięgnik, zużycie w czasie, koszt wg napędu, zużycie vs temperatura (`daily_diesel`, `daily_el`).
+7. Feature engineering (rozpoczęte; ostatnia komórka `df.drop("Numer")` rzuca KeyError – niedokończona).
 
 ## Do zrobienia
 
 - [ ] Punkt 2 polecenia: opis dane.gov.pl (API, formaty, ocena jakości) + strona zbioru i jego opis.
 - [ ] Imputacja ceny ON (czasowa) i przeliczenie kosztu.
 - [ ] FE: cecha `naped`, ujednolicone zużycie dzienne (np. koszt lub zużycie energii w kWh-ekwiwalencie, jeśli ma sens), cechy z daty (miesiąc, dzień tygodnia, pora roku), usunięcie redundancji (wiatr m/s), stałych (cena EL), ewentualnie cechy fizyczne (moment ładunku = ładunek × odległość od osi), skalowanie/kodowanie w `ColumnTransformer`/`Pipeline`.
-- [ ] EDA: rozkłady (histogramy/boxploty seaborn), porównanie diesel vs EL, zależności zużycia od wysięgnika/pogody, macierz korelacji, `pairplot`, wartości odstające, szeregi czasowe.
+- [x] EDA (podstawowe): rozkłady (histogramy/boxploty seaborn), porównanie diesel vs EL, zależności zużycia od wysięgnika/pogody, macierz korelacji, `pairplot`, wartości odstające, szeregi czasowe.
 - [ ] TARGET (kandydat: dzienne zużycie energii EL lub koszt dzienny; uzasadnić i omówić leakage oraz granulację dzienną).
 - [ ] FEATURES z uzasadnieniem merytorycznym.
 - [ ] Raport (format i zasady niżej).
