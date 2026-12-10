@@ -63,7 +63,10 @@ Po porządkach z 2026-12-07 (kopia sprzed zmian: `.backup/eda_przed_porzadkami.i
 4. Braki danych: 4.1 liczba braków, 4.2 diesel vs EL (`is_diesel`, `is_electric`, kolumna `Napęd`), 4.3 braki ceny ON (wykres ceny z dniami bez ceny).
 5. Rozkłady i outliery (`daily` = jeden wiersz na dzień, countploty mocy maks., siatka boxplotów, tabela IQR).
 6. Zależności: pairploty, macierze Spearmana (`plot_corr`), zużycie vs wysięgnik, zużycie w czasie, koszt wg napędu, zużycie vs temperatura (`daily_diesel`, `daily_el`).
-7. Feature engineering (rozpoczęte; ostatnia komórka `df.drop("Numer")` rzuca KeyError – niedokończona).
+7. Feature engineering: 7.1 cechy fizyczne per test (praca, moment, wychylenie, gęstość powietrza, ciśnienie dynamiczne, `Energia dzienna` – wyciek; cechy geometryczne i `Typ napędu` usunięte z uzasadnieniem w markdownie), 7.2 korelacje nowych cech (na wierszach) + duży pairplot, 7.3 `daily_fe` (agregacja do dnia) + korelacje z zużyciem, 7.4 `df_ON`.
+
+Wyniki `daily_fe` (Spearman z dziennym zużyciem): EL n = 277, wszystkie |ρ| ≤ 0,06; diesel n = 39, max |ρ| = 0,25 (wysokość maks.), poniżej progu istotności (~0,32). Zależności między cechami: ładunek_suma ↔ wysięgnik ρ ≈ −0,8/−0,89 (cięższe ładunki na krótszym wysięgniku); w dieslu miesiąc ↔ wysięgnik 0,86 (wysięgnik wydłużany w czasie – plan testów pokrywa się z czasem). Geometria „wysięgnik z przegubem przy ziemi” niespójna z danymi (60 wierszy R > L, 105 wierszy H > wysokość głowicy).
+`daily_fe` tworzone w 6.1 (bazowe kolumny + `plot_daily_corr(cols)`), w 7.3 dopisywane `praca_suma`, `moment_max`. Macierze w 6.3 i 7.2 liczone na danych dziennych przez `to_daily(data, cols)` + `DAILY_AGG` (ładunek/praca – sum, odległość/wysokość/moment – max, reszta zmienna w dniu – mean, stała – first). Diesel: cena ON ↔ wysięgnik ρ = 0,93, ↔ ładunek −0,88, koszt ↔ wysięgnik 0,52 – pozorne, przez czas (wysięgnik wydłużany, cena rosła).
 
 ## Do zrobienia
 
